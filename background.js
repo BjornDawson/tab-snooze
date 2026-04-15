@@ -8,7 +8,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   const { snoozedTabs = [] } = await chrome.storage.local.get("snoozedTabs");
   const tab = snoozedTabs.find((t) => t.id === id);
 
-  if (tab) {
+  if (tab && isSafeUrl(tab.url)) {
     chrome.tabs.create({ url: tab.url, active: false });
     const updated = snoozedTabs.filter((t) => t.id !== id);
     await chrome.storage.local.set({ snoozedTabs: updated });
@@ -27,7 +27,7 @@ async function reconcile() {
   const remaining = snoozedTabs.filter((t) => t.wakeAt > now);
 
   for (const tab of overdue) {
-    chrome.tabs.create({ url: tab.url, active: false });
+    if (isSafeUrl(tab.url)) chrome.tabs.create({ url: tab.url, active: false });
   }
 
   if (overdue.length > 0) {
@@ -57,6 +57,15 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true; // async
   }
 });
+
+function isSafeUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return ["http:", "https:"].includes(parsed.protocol);
+  } catch {
+    return false;
+  }
+}
 
 async function snoozeTab(tabInfo, wakeAt, label) {
   const { snoozedTabs = [] } = await chrome.storage.local.get("snoozedTabs");

@@ -121,7 +121,7 @@ function renderSnoozeGrid() {
 }
 
 async function snoozeCurrentTab(wakeAt, label) {
-  if (!currentTab || !currentTab.url || currentTab.url.startsWith("chrome://")) {
+  if (!currentTab || !currentTab.url || !isSafeUrl(currentTab.url)) {
     toast("Can't snooze this tab");
     return;
   }
@@ -253,6 +253,7 @@ async function importBackup(e) {
 
     let added = 0;
     for (const tab of importedTabs) {
+      if (!tab.url || !isSafeUrl(tab.url)) continue; // skip unsafe URLs
       const key = tab.url + "|" + tab.wakeAt;
       if (!existingUrls.has(key)) {
         // Ensure a valid ID
@@ -286,6 +287,15 @@ function updateLocalBadge(count) {
 
 function escHtml(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function isSafeUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return ["http:", "https:"].includes(parsed.protocol);
+  } catch {
+    return false;
+  }
 }
 
 function toast(msg) {
